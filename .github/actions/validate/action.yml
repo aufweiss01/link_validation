@@ -1,0 +1,32 @@
+name: 'DITA-Linkvalidierung'
+description: 'Prueft externe Links (http/https) in DITA-Content (.dita, .ditamap) auf Erreichbarkeit. Blockiert nie den Merge - defekte Links sind Warnungen.'
+
+inputs:
+  pfad:
+    description: 'Wurzelpfad im aufrufenden Repository fuer rekursive Pruefung (Modus --input). Wird ignoriert, wenn "dateien" gesetzt ist.'
+    required: false
+    default: '.'
+  dateien:
+    description: 'Optional: durch Leerzeichen getrennte Liste einzelner Dateien fuer eine gezielte Pruefung (Modus --files, z.B. nur geaenderte Dateien bei einem Push). Leer = rekursiver Modus ueber "pfad".'
+    required: false
+    default: ''
+  timeout:
+    description: 'Timeout in Sekunden pro Link.'
+    required: false
+    default: '10'
+
+runs:
+  using: 'composite'
+  steps:
+    - uses: actions/setup-python@v7
+      with:
+        python-version: '3.14'
+
+    - name: Pruefung ausfuehren
+      shell: bash
+      run: |
+        if [ -n "${{ inputs.dateien }}" ]; then
+          python ${{ github.action_path }}/check_links.py --files ${{ inputs.dateien }} --timeout ${{ inputs.timeout }} --summary
+        else
+          python ${{ github.action_path }}/check_links.py --input ${{ inputs.pfad }} --timeout ${{ inputs.timeout }} --summary
+        fi

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE concept PUBLIC "-//OASIS//DTD DITA 1.3 Concept//EN" "concept.dtd">
+<concept id="c_livetest" xml:lang="en-US">
+  <title>Manual live test</title>
+  <conbody>
+    <p>Expected OK: <xref href="https://www.example.com" scope="external">example.com</xref></p>
+    <p>Expected OK: <xref href="https://www.wikipedia.org" scope="external">wikipedia.org</xref></p>
+    <p>Expected OK: <xref href="mailto:info@example.com" scope="external" format="email">info@example.com</xref></p>
+    <p>Expected ERROR, HTTP 404: <xref href="https://www.wikipedia.org/dita-linktest-missing-page" scope="external">missing page</xref></p>
+    <p>Expected ERROR, domain does not exist: <xref href="https://this-domain-does-not-exist-dita-linktest.com" scope="external">unknown domain</xref></p>
+    <p>Expected ERROR, invalid address: <xref href="https://www.example.invalid" scope="external">reserved domain</xref></p>
+    <p>Expected WARNING, timeout: <xref href="https://10.255.255.1/" scope="external">not routable</xref></p>
+  </conbody>
+</concept>

@@ -1,17 +1,21 @@
-name: 'DITA-Linkvalidierung'
-description: 'Prueft externe Links (http/https) in DITA-Content (.dita, .ditamap) auf Erreichbarkeit. Blockiert nie den Merge - defekte Links sind Warnungen.'
+name: 'DITA link check'
+description: 'Checks external links (http, https, mailto) in DITA content (.dita, .ditamap). Broken links (HTTP 404/410, unknown domain, invalid address) block; temporary problems are warnings.'
 
 inputs:
-  pfad:
-    description: 'Wurzelpfad im aufrufenden Repository fuer rekursive Pruefung (Modus --input). Wird ignoriert, wenn "dateien" gesetzt ist.'
+  path:
+    description: 'Repository folder in the calling repository. Checked completely if files is empty.'
     required: false
     default: '.'
-  dateien:
-    description: 'Optional: durch Leerzeichen getrennte Liste einzelner Dateien fuer eine gezielte Pruefung (Modus --files, z.B. nur geaenderte Dateien bei einem Push). Leer = rekursiver Modus ueber "pfad".'
+  files:
+    description: 'Optional: files or folders to check, separated by spaces (e.g. the files changed in a pull request). A folder is checked recursively. Empty = complete check of path.'
+    required: false
+    default: ''
+  shared-path:
+    description: 'Optional: folder of B as a submodule in A (contents/shared). Links of B are checked as well; a link key of B that A defines again is not checked (A wins). Empty in B and in A without B.'
     required: false
     default: ''
   timeout:
-    description: 'Timeout in Sekunden pro Link.'
+    description: 'Timeout in seconds per link.'
     required: false
     default: '10'
 
@@ -22,11 +26,23 @@ runs:
       with:
         python-version: '3.14'
 
-    - name: Pruefung ausfuehren
+    # Inputs only via env, never as expressions in the script text: the
+    # file list comes from file names of a pull request. files is split
+    # at spaces.
+    - name: Run link check
       shell: bash
+      env:
+        CHECK_PATH: ${{ inputs.path }}
+        CHECK_FILES: ${{ inputs.files }}
+        CHECK_SHARED_PATH: ${{ inputs.shared-path }}
+        CHECK_TIMEOUT: ${{ inputs.timeout }}
       run: |
-        if [ -n "${{ inputs.dateien }}" ]; then
-          python ${{ github.action_path }}/check_links.py --files ${{ inputs.dateien }} --timeout ${{ inputs.timeout }} --summary
-        else
-          python ${{ github.action_path }}/check_links.py --input ${{ inputs.pfad }} --timeout ${{ inputs.timeout }} --summary
+        ARGS=(--path "$CHECK_PATH" --timeout "$CHECK_TIMEOUT" --summary)
+        if [ -n "$CHECK_SHARED_PATH" ]; then
+          ARGS+=(--shared-path "$CHECK_SHARED_PATH")
         fi
+        read -r -a FILES <<< "$CHECK_FILES"
+        if [ "${#FILES[@]}" -gt 0 ]; then
+          ARGS+=(--files "${FILES[@]}")
+        fi
+        python "$GITHUB_ACTION_PATH/check_links.py" "${ARGS[@]}"
